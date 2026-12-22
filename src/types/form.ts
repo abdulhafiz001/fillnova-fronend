@@ -2,12 +2,15 @@ export type FormStatus = "draft" | "active" | "archived";
 
 export type FieldType =
   | "text"
+  | "textarea"
   | "date"
   | "email"
+  | "phone"
   | "signature"
   | "file"
   | "dropdown"
-  | "number";
+  | "number"
+  | "checkbox";
 
 export interface FormField {
   id: string;
@@ -25,6 +28,8 @@ export type OutputFormat = "pdf" | "docx";
 
 export type DeliveryMode = "download" | "email";
 
+export type LayoutMode = "steps" | "single";
+
 export interface FormSettings {
   outputFormat: OutputFormat;
   delivery: DeliveryMode;
@@ -32,6 +37,9 @@ export interface FormSettings {
   webhookUrl: string;
   notifyEmail: string;
   logoUrl: string | null;
+  accentColor?: string;
+  layoutMode?: LayoutMode;
+  customThankYou?: string;
 }
 
 export interface Form {
@@ -43,6 +51,7 @@ export interface Form {
   fields: FormField[];
   settings: FormSettings;
   submissionCount: number;
+  viewsCount?: number;
   updatedAt: string;
 }
 

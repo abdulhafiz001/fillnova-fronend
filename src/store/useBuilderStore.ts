@@ -12,6 +12,8 @@ export interface BuilderState {
   formId: string | null;
   name: string;
   slug: string;
+  description: string;
+  status: Form["status"];
   fields: FormField[];
   selectedFieldId: string | null;
   template: DocumentTemplate | null;
@@ -19,13 +21,16 @@ export interface BuilderState {
   settings: FormSettings;
   isDirty: boolean;
   load: (form: Form, template: DocumentTemplate | null, mappings: FieldMapping[]) => void;
+  updateMeta: (patch: { name?: string; slug?: string; description?: string; status?: Form["status"] }) => void;
   addField: (input: CreateFieldInput) => void;
+  replaceFields: (fields: Omit<FormField, "id">[]) => void;
   updateField: (id: string, patch: Partial<Omit<FormField, "id" | "key">>) => void;
   removeField: (id: string) => void;
   reorderFields: (activeId: string, overId: string) => void;
   selectField: (id: string | null) => void;
   mapToken: (tokenId: string, fieldId: string | null) => void;
   updateSettings: (patch: Partial<FormSettings>) => void;
+  markClean: () => void;
   reset: () => void;
 }
 
@@ -36,12 +41,17 @@ const emptySettings: FormSettings = {
   webhookUrl: "",
   notifyEmail: "",
   logoUrl: null,
+  accentColor: "#7C3AED",
+  layoutMode: "steps",
+  customThankYou: "Your document has been generated and is ready to download.",
 };
 
 const initialState = {
   formId: null as string | null,
   name: "",
   slug: "",
+  description: "",
+  status: "draft" as Form["status"],
   fields: [] as FormField[],
   selectedFieldId: null as string | null,
   template: null as DocumentTemplate | null,
@@ -61,13 +71,23 @@ export const useBuilderStore = create<BuilderState>((set) => ({
       formId: form.id,
       name: form.name,
       slug: form.slug,
+      description: form.description ?? "",
+      status: form.status,
       fields: [...form.fields].sort((a, b) => a.order - b.order),
       selectedFieldId: form.fields[0]?.id ?? null,
       template,
       mappings,
-      settings: form.settings,
+      settings: { ...emptySettings, ...form.settings },
       isDirty: false,
     }),
+  updateMeta: (patch) =>
+    set((state) => ({
+      name: patch.name ?? state.name,
+      slug: patch.slug ?? state.slug,
+      description: patch.description ?? state.description,
+      status: patch.status ?? state.status,
+      isDirty: true,
+    })),
   addField: (input) =>
     set((state) => {
       const key = uniqueFieldKey(
@@ -87,6 +107,25 @@ export const useBuilderStore = create<BuilderState>((set) => ({
       return {
         fields: [...state.fields, field],
         selectedFieldId: field.id,
+        isDirty: true,
+      };
+    }),
+  replaceFields: (incoming) =>
+    set((state) => {
+      const created: FormField[] = incoming.map((item, idx) => ({
+        ...item,
+        id: nextId("fld"),
+        order: idx,
+      }));
+      const byKey = new Map(created.map((f) => [f.key, f.id]));
+      const nextMappings = (state.template?.tokens ?? []).map((tok) => ({
+        tokenId: tok.id,
+        fieldId: byKey.get(tok.key) ?? null,
+      }));
+      return {
+        fields: created,
+        selectedFieldId: created[0]?.id ?? null,
+        mappings: state.template ? nextMappings : state.mappings,
         isDirty: true,
       };
     }),
@@ -121,16 +160,20 @@ export const useBuilderStore = create<BuilderState>((set) => ({
     }),
   selectField: (id) => set({ selectedFieldId: id }),
   mapToken: (tokenId, fieldId) =>
-    set((state) => ({
-      mappings: state.mappings.map((mapping) =>
-        mapping.tokenId === tokenId ? { ...mapping, fieldId } : mapping,
-      ),
-      isDirty: true,
-    })),
+    set((state) => {
+      const exists = state.mappings.some((m) => m.tokenId === tokenId);
+      const mappings = exists
+        ? state.mappings.map((mapping) =>
+            mapping.tokenId === tokenId ? { ...mapping, fieldId } : mapping,
+          )
+        : [...state.mappings, { tokenId, fieldId }];
+      return { mappings, isDirty: true };
+    }),
   updateSettings: (patch) =>
     set((state) => ({
       settings: { ...state.settings, ...patch },
       isDirty: true,
     })),
+  markClean: () => set({ isDirty: false }),
   reset: () => set(initialState),
 }));

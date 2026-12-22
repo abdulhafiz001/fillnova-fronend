@@ -3,6 +3,7 @@
 import {
   createForm,
   deleteForm,
+  duplicateForm,
   fetchActivity,
   fetchForm,
   fetchFormBySlug,
@@ -11,7 +12,9 @@ import {
   fetchMetrics,
   fetchTemplate,
   publishForm,
+  updateFormDraft,
 } from "@/lib/api";
+import type { FormField, FormSettings, FormStatus } from "@/types/form";
 import type { FieldMapping } from "@/types/template";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -67,10 +70,46 @@ export function useDeleteForm() {
 export function useCreateForm() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: createForm,
+    mutationFn: (input?: { name?: string; description?: string }) => createForm(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["forms"] });
       await queryClient.invalidateQueries({ queryKey: ["metrics"] });
+    },
+  });
+}
+
+export function useDuplicateForm() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: duplicateForm,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["forms"] });
+      await queryClient.invalidateQueries({ queryKey: ["metrics"] });
+    },
+  });
+}
+
+export function useUpdateFormDraft() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: {
+        name?: string;
+        slug?: string;
+        description?: string;
+        status?: FormStatus;
+        fields?: FormField[];
+        settings?: FormSettings;
+        mappings?: FieldMapping[];
+      };
+    }) => updateFormDraft(id, payload),
+    onSuccess: async (updated) => {
+      await queryClient.invalidateQueries({ queryKey: ["forms"] });
+      await queryClient.invalidateQueries({ queryKey: ["form", updated.id] });
     },
   });
 }
@@ -79,8 +118,10 @@ export function usePublishForm() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, mappings }: { id: string; mappings: FieldMapping[] }) => publishForm(id, mappings),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
       await queryClient.invalidateQueries({ queryKey: ["forms"] });
+      await queryClient.invalidateQueries({ queryKey: ["form", updated.id] });
+      await queryClient.invalidateQueries({ queryKey: ["metrics"] });
     },
   });
 }

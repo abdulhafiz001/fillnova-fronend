@@ -5,7 +5,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const numberPattern = /^-?\d+(\.\d+)?$/;
 const signaturePattern = /^data:image\/png;base64,/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-const fileNamePattern = /^.+\.[a-zA-Z0-9]{1,8}$/;
+const phonePattern = /^[+\d()\-\s.]{6,25}$/;
 
 function isRealCalendarDate(value: string) {
   if (!datePattern.test(value)) return false;
@@ -40,8 +40,17 @@ function fieldSchema(field: FormField) {
       return z
         .string()
         .refine((value) => (field.options ?? []).includes(value), "Choose one of the listed options");
+    case "phone":
+      return z
+        .string()
+        .trim()
+        .min(1, "Enter a phone number")
+        .refine((value) => phonePattern.test(value), "Enter a valid phone number");
+    case "checkbox":
+      return z.string().refine((value) => value === "Yes" || value === "true", "Please confirm this checkbox");
     case "file":
-      return z.string().refine((value) => fileNamePattern.test(value), "Choose a file");
+      return z.string().trim().min(1, "Choose a file");
+    case "textarea":
     case "text":
       return z.string().trim().min(1, "This field is required");
     default: {
@@ -63,11 +72,14 @@ export function buildSubmissionSchema(fields: FormField[]) {
 }
 
 export const fieldTypeLabels: Record<FieldType, string> = {
-  text: "Text",
-  date: "Date",
+  text: "Short text",
+  textarea: "Long text",
   email: "Email",
+  phone: "Phone",
+  number: "Number",
+  date: "Date",
+  dropdown: "Dropdown",
+  checkbox: "Checkbox",
   signature: "Signature",
   file: "File upload",
-  dropdown: "Dropdown",
-  number: "Number",
 };
