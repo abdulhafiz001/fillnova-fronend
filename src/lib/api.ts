@@ -233,11 +233,13 @@ export async function fetchForm(id: string): Promise<Form | null> {
 }
 
 export async function fetchFormBySlug(slug: string): Promise<Form | null> {
-  return request(`/api/f/${slug}`, { skipAuth: true });
+  const data = await request<Form | null>(`/api/f/${slug}`, { skipAuth: true });
+  return data && typeof data === "object" && "id" in data ? data : null;
 }
 
 export async function fetchTemplate(formId: string): Promise<DocumentTemplate | null> {
-  return request(`/api/forms/${formId}/template`);
+  const data = await request<DocumentTemplate | null>(`/api/forms/${formId}/template`);
+  return data && typeof data === "object" && "id" in data ? data : null;
 }
 
 export async function fetchMappings(formId: string): Promise<FieldMapping[]> {

@@ -54,11 +54,11 @@ export function FormBuilder({ formId }: { formId: string }) {
     load,
   ]);
 
-  const mappedTokens =
-    template?.tokens.filter((token) =>
-      Boolean(mappings.find((mapping) => mapping.tokenId === token.id)?.fieldId),
-    ).length ?? 0;
-  const totalTokens = template?.tokens.length ?? 0;
+  const templateTokens = template?.tokens ?? [];
+  const mappedTokens = templateTokens.filter((token) =>
+    Boolean(mappings.find((mapping) => mapping.tokenId === token.id)?.fieldId),
+  ).length;
+  const totalTokens = templateTokens.length;
   const canPublish = Boolean(template) && totalTokens > 0 && mappedTokens === totalTokens;
 
   function handleSaveDraft(nextStatus?: "draft" | "active" | "archived") {

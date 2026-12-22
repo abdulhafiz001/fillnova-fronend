@@ -123,7 +123,8 @@ export function TemplateMapper({ baseForm }: { baseForm: Form }) {
     );
   }
 
-  const mappedCount = template.tokens.filter((t) =>
+  const tokens = template.tokens ?? [];
+  const mappedCount = tokens.filter((t) =>
     Boolean(mappings.find((m) => m.tokenId === t.id)?.fieldId),
   ).length;
 
@@ -139,7 +140,7 @@ export function TemplateMapper({ baseForm }: { baseForm: Form }) {
             <h2 className="truncate text-sm font-semibold">{template.name}</h2>
           </div>
           <p className="truncate font-mono text-xs text-muted-foreground">
-            {template.fileName} · {mappedCount}/{template.tokens.length} tokens mapped
+            {template.fileName} · {mappedCount}/{tokens.length} tokens mapped
           </p>
         </div>
 
@@ -173,13 +174,13 @@ export function TemplateMapper({ baseForm }: { baseForm: Form }) {
             Bind every placeholder below to a form field. Once all tokens are mapped, click <strong>Publish</strong> to make your form live.
           </p>
           <div className="mt-6 flex flex-col gap-3.5">
-            {template.tokens.length === 0 ? (
+            {tokens.length === 0 ? (
               <div className="rounded-lg border border-dashed border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
                 No <code>{"{{ tokens }}"}</code> were found in this file. Add placeholders like{" "}
                 <code>{"{{ client_full_name }}"}</code> and click <strong>Replace file</strong>.
               </div>
             ) : (
-              template.tokens.map((token) => {
+              tokens.map((token) => {
                 const mapping = mappings.find((item) => item.tokenId === token.id);
                 const bound = fields.find((field) => field.id === mapping?.fieldId);
                 return (
